@@ -112,6 +112,13 @@ test("configuration preserves empty source and keymap lists", function()
   assert(not pcall(require("completion_tools.config").validate, { max_items = 0 }))
   assert(not pcall(require("completion_tools.config").validate, { buffer = { batch_lines = 0 } }))
 end)
+test("command-line keymaps report shared validation errors at the configured field", function()
+  local validate = require("completion_tools.config").validate
+  local ok, err = pcall(validate, { cmdline = { keymap = { bindings = { ["<Tab>"] = true } } } })
+  eq(false, ok)
+  assert(tostring(err):find("cmdline.keymap", 1, true), tostring(err))
+  assert(tostring(err):find("invalid action true", 1, true), tostring(err))
+end)
 test("command-line source lists override defaults per type", function()
   local validate = require("completion_tools.config").validate
   local config = validate({ cmdline = { sources = { ["/"] = {}, ["?"] = { "custom", "buffer" } } } })
