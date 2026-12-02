@@ -51,8 +51,10 @@ local ok, err = xpcall(function()
     vim.api.nvim_create_user_command('FixtureAlpine',function() executed='alpine' end,{})
   ]])
   test("idle stays closed, selection never inserts, Tab accepts and Enter executes", function()
-    lua([[executed=nil;wrong_enter=false;require('completion_tools').setup({
-      cmdline={enabled=true},keymap={['<CR>']={function() wrong_enter=true;return true end}}})]])
+    lua(
+      [[executed=nil;wrong_enter=false;require('completion_tools').setup({
+      cmdline={enabled=true},keymap={ strategy = "replace", bindings = {['<CR>']={function() wrong_enter=true;return true end}} }})]]
+    )
     input(":")
     wait("return vim.api.nvim_get_mode().mode=='c'")
     vim.wait(50)
@@ -151,12 +153,12 @@ local ok, err = xpcall(function()
   test("Alt paging clamps at command-line candidate boundaries and consumes the keys", function()
     lua([[paging_calls=0;paging_fallback=0
       for i=1,8 do vim.api.nvim_create_user_command(string.format('FixturePaging%02d',i),function() end,{}) end
-      require('completion_tools').setup({cmdline={enabled=true,keymap={
+      require('completion_tools').setup({cmdline={enabled=true,keymap={ strategy = "replace", bindings = {
         ['<A-d>']={function(c) paging_calls=paging_calls+1;return c.select_next({count=5,wrap=false}) end,
           function() paging_fallback=paging_fallback+1 end},
         ['<A-u>']={function(c) paging_calls=paging_calls+1;return c.select_prev({count=5,wrap=false}) end,
           function() paging_fallback=paging_fallback+1 end}
-      }}})]])
+      } }}})]])
     input(":FixturePaging")
     wait("return require('completion_tools')._can('accept')")
     for i, step in ipairs({
@@ -464,7 +466,7 @@ local ok, err = xpcall(function()
     lua([[require('completion_tools').dispose();vim.keymap.set('c','<Tab>','old-tab',{desc='original-tab'})
       require('completion_tools').setup({cmdline={enabled=true}});require('completion_tools').dispose()
       assert(vim.fn.maparg('<Tab>','c',false,true).desc=='original-tab');vim.keymap.del('c','<Tab>')
-      require('completion_tools').setup({cmdline={enabled=true,keymap={}}})
+      require('completion_tools').setup({cmdline={enabled=true,keymap={ strategy = "replace" }}})
       assert(vim.fn.maparg('<Tab>','c')=='')
     ]])
   end)

@@ -89,9 +89,9 @@ local function copilot_cache_fixture(texts, preselect)
     require('completion_tools').setup({
       sources=function() return cache_with_other and {'copilot','other'} or {'copilot'} end,
       copilot={debounce_ms=150}, preselect=preselect,
-      keymap=vim.tbl_extend('force',require('completion_tools.config').defaults.keymap,{
+      keymap={ strategy = "replace", bindings = vim.tbl_extend('force',require('completion_tools.config').defaults.keymap.bindings,{
         ['<C-l>']={'accept_word','fallback'},['<M-l>']={'accept_line','fallback'},
-      }), providers={
+      }) }, providers={
         copilot={enabled=function() return cache_enabled end},
         other={complete=function(_,cb) cache_other_calls=cache_other_calls+1; cb({items={}}) end},
       }})
@@ -224,9 +224,9 @@ local ok, err = xpcall(function()
   test("manual-only completion preserves source overrides and its window during delayed refresh", function()
     lua([[
       manual_calls=0
-      local maps=vim.deepcopy(require('completion_tools.config').defaults.keymap)
+      local maps=vim.deepcopy(require('completion_tools.config').defaults.keymap.bindings)
       maps['<C-Space>']={function(cmp) return cmp.show({sources={'test'}}) end}
-      require('completion_tools').setup({auto_show=false,sources={},keymap=maps,
+      require('completion_tools').setup({auto_show=false,sources={},keymap={ strategy = "replace", bindings = maps },
         providers={test={complete=function(_,cb)
           manual_calls=manual_calls+1
           if manual_calls==1 then cb({items={{label='alpha'},{label='alpine'}}})
@@ -429,12 +429,12 @@ local ok, err = xpcall(function()
   test("paging stops at both ends and consumes boundary keys while single steps wrap", function()
     lua([[paging_fallback=0;paging_calls=0;local items={}
       for i=1,8 do items[i]={label=string.format('alpha%02d',i)} end
-      require('completion_tools').setup({sources={'test'},keymap={
+      require('completion_tools').setup({sources={'test'},keymap={ strategy = "replace", bindings = {
         ['<A-d>']={function(c) paging_calls=paging_calls+1;return c.select_next({count=5,wrap=false}) end,
           function() paging_fallback=paging_fallback+1 end},
         ['<A-u>']={function(c) paging_calls=paging_calls+1;return c.select_prev({count=5,wrap=false}) end,
           function() paging_fallback=paging_fallback+1 end},
-        ['<C-n>']={'select_next'},['<C-p>']={'select_prev'}},
+        ['<C-n>']={'select_next'},['<C-p>']={'select_prev'}} },
         providers={test={complete=function(_,cb) cb({items=items}) end}}})]])
     input("ial")
     wait("return require('completion_tools')._can('accept')")
@@ -1500,10 +1500,10 @@ local ok, err = xpcall(function()
   end)
   test("custom actions and non-expr fallback execute outside textlock", function()
     lua([[vim.keymap.set('i','<CR>',function() vim.api.nvim_set_current_line(vim.api.nvim_get_current_line()..'!') end)
-      require('completion_tools').setup({sources={},keymap={
+      require('completion_tools').setup({sources={},keymap={ strategy = "replace", bindings = {
         ['<CR>']={'accept','fallback'},
         ['<F5>']=function(c) vim.api.nvim_set_current_line('custom'); return true end
-      }})]])
+      } }})]])
     input("iabc<CR>")
     wait("return vim.api.nvim_get_current_line() == 'abc!'")
     input("<F5>")
@@ -1513,7 +1513,7 @@ local ok, err = xpcall(function()
   test("refresh mappings after a lazy dependency installs its own mapping", function()
     lua([[require('completion_tools').setup({sources={'test'},providers={test={complete=function(_,cb)
       cb({items={{label='alpha'}}})
-    end}},keymap={['<CR>']={'accept','fallback'}}})
+    end}},keymap={ strategy = "replace", bindings = {['<CR>']={'accept','fallback'}} }})
       vim.keymap.set('i','<CR>',function() return '<CR>' end,{expr=true})
       assert(require('completion_tools').refresh_keymaps())]])
     input("ial")
@@ -1525,9 +1525,9 @@ local ok, err = xpcall(function()
     lua("require('completion_tools').dispose(); vim.keymap.del('i','<CR>')")
   end)
   test("custom actions preserve already encoded key sequences", function()
-    lua([[require('completion_tools').setup({sources={},keymap={
+    lua([[require('completion_tools').setup({sources={},keymap={ strategy = "replace", bindings = {
       ['<F6>']={function() return vim.keycode('<Left>') end}
-    }})]])
+    } }})]])
     input("iabc<F6>!")
     wait("return vim.api.nvim_get_current_line()=='ab!c'")
   end)
@@ -1587,7 +1587,7 @@ local ok, err = xpcall(function()
             end
           end
           require('completion_tools').setup({auto_show=false,sources={'test'},accept={auto_brackets=auto_brackets},
-            keymap={['<C-Space>']={'show'},['<Tab>']={'accept'},['<CR>']={'accept'}},
+            keymap={ strategy = "replace", bindings = {['<C-Space>']={'show'},['<Tab>']={'accept'},['<CR>']={'accept'}} },
             providers={test={complete=function(_,cb)
               cb({items={{label='foo',kind=case.kind,insertText=case.body,insertTextFormat=case.format,
                 _client_name=case.client}}})
@@ -1636,10 +1636,10 @@ local ok, err = xpcall(function()
       lua(
         [[
         local mode=...
-        local keys=vim.deepcopy(require('completion_tools.config').defaults.keymap)
+        local keys=vim.deepcopy(require('completion_tools.config').defaults.keymap.bindings)
         if mode=='override' then keys['<Tab>']={function(c) return c.accept({mode='insert'}) end} end
         require('completion_tools').setup({sources={'test'},accept={mode=mode=='insert' and 'insert' or 'replace'},
-          keymap=keys,providers={test={complete=function(_,cb)
+          keymap={ strategy = "replace", bindings = keys },providers={test={complete=function(_,cb)
             cb({items={{label='foobar',_encoding='utf-16',textEdit={newText='foobar',
               insert={start={line=1,character=2},['end']={line=1,character=4}},
               replace={start={line=1,character=2},['end']={line=1,character=8}}},

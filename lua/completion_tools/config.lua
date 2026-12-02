@@ -68,13 +68,32 @@ local function trigger_characters(value)
   return true
 end
 
-local function compile_keymap(spec, name)
-  return require("base_tools.keymap").resolve(spec, { name = "completion-tools." .. name })
+local insert_keymap = {
+  ["<C-Space>"] = { "show", "show_documentation" },
+  ["<C-n>"] = { "select_next", "fallback" },
+  ["<C-p>"] = { "select_prev", "fallback" },
+  ["<C-y>"] = { "accept", "fallback" },
+  ["<C-e>"] = { "hide", "fallback" },
+  ["<Tab>"] = { "accept", "snippet_forward", "fallback" },
+  ["<S-Tab>"] = { "snippet_backward", "fallback" },
+}
+local cmdline_keymap = {
+  ["<C-Space>"] = { "show", "fallback" },
+  ["<Tab>"] = { "accept", "show", "fallback" },
+  ["<S-Tab>"] = { "select_prev", "show", "fallback" },
+  ["<C-n>"] = { "select_next", "fallback" },
+  ["<C-p>"] = { "select_prev", "fallback" },
+  ["<Up>"] = { "select_prev", "fallback" },
+  ["<Down>"] = { "select_next", "fallback" },
+}
+
+local function compile_keymap(spec, name, defaults)
+  return require("base_tools.keymap").resolve_config(spec, { name = "completion-tools." .. name, defaults = defaults })
 end
 
-local function keymap(name)
+local function keymap(name, defaults)
   return function(spec)
-    compile_keymap(spec, name)
+    compile_keymap(spec, name, defaults)
     return true
   end
 end
@@ -215,16 +234,8 @@ local definition = {
   },
   providers = { default = {}, validate = providers },
   keymap = {
-    default = {
-      ["<C-Space>"] = { "show", "show_documentation" },
-      ["<C-n>"] = { "select_next", "fallback" },
-      ["<C-p>"] = { "select_prev", "fallback" },
-      ["<C-y>"] = { "accept", "fallback" },
-      ["<C-e>"] = { "hide", "fallback" },
-      ["<Tab>"] = { "accept", "snippet_forward", "fallback" },
-      ["<S-Tab>"] = { "snippet_backward", "fallback" },
-    },
-    validate = keymap("keymap"),
+    default = { bindings = insert_keymap },
+    validate = keymap("keymap", insert_keymap),
     replace = true,
   },
   menu = {
@@ -361,16 +372,8 @@ local definition = {
         },
       },
       keymap = {
-        default = {
-          ["<C-Space>"] = { "show", "fallback" },
-          ["<Tab>"] = { "accept", "show", "fallback" },
-          ["<S-Tab>"] = { "select_prev", "show", "fallback" },
-          ["<C-n>"] = { "select_next", "fallback" },
-          ["<C-p>"] = { "select_prev", "fallback" },
-          ["<Up>"] = { "select_prev", "fallback" },
-          ["<Down>"] = { "select_next", "fallback" },
-        },
-        validate = keymap("cmdline.keymap"),
+        default = { bindings = cmdline_keymap },
+        validate = keymap("cmdline.keymap", cmdline_keymap),
         replace = true,
       },
       get_anchor = { validate = optional_callback },
@@ -386,8 +389,8 @@ function M.instance()
 end
 
 function M.compile(candidate)
-  candidate._keymap_bindings = compile_keymap(candidate.keymap, "keymap")
-  candidate.cmdline._keymap_bindings = compile_keymap(candidate.cmdline.keymap, "cmdline.keymap")
+  candidate._keymap_bindings = compile_keymap(candidate.keymap, "keymap", insert_keymap)
+  candidate.cmdline._keymap_bindings = compile_keymap(candidate.cmdline.keymap, "cmdline.keymap", cmdline_keymap)
   return candidate
 end
 

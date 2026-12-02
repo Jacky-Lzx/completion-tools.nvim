@@ -218,7 +218,7 @@ function _G.completion_tui_manual()
   vim.api.nvim_buf_set_lines(0, 0, -1, false, { "" })
   vim.api.nvim_win_set_cursor(0, { 1, 0 })
   completion_manual = { calls = 0 }
-  local maps = vim.deepcopy(require("completion_tools.config").defaults.keymap)
+  local maps = vim.deepcopy(require("completion_tools.config").defaults.keymap.bindings)
   maps["<C-Space>"] = {
     function(cmp)
       return cmp.show({ sources = { "lsp" } })
@@ -226,7 +226,7 @@ function _G.completion_tui_manual()
   }
   require("completion-tools").setup({
     sources = {},
-    keymap = maps,
+    keymap = { strategy = "replace", bindings = maps },
     providers = {
       lsp = {
         complete = function(_, callback)
@@ -309,10 +309,13 @@ function _G.completion_tui_copilot(staged)
   require("completion-tools").setup({
     sources = { "copilot" },
     copilot = { debounce_ms = 20, request_mode = staged and "staged" or "cycling" },
-    keymap = vim.tbl_extend("force", require("completion_tools.config").defaults.keymap, {
-      ["<C-l>"] = { "accept_word", "fallback" },
-      ["<C-j>"] = { "accept_line", "fallback" },
-    }),
+    keymap = {
+      strategy = "replace",
+      bindings = vim.tbl_extend("force", require("completion_tools.config").defaults.keymap.bindings, {
+        ["<C-l>"] = { "accept_word", "fallback" },
+        ["<C-j>"] = { "accept_line", "fallback" },
+      }),
+    },
     documentation = { delay_ms = 0 },
   })
   native.new = real_new
@@ -396,7 +399,7 @@ function _G.completion_tui_source_groups()
         end,
       },
     },
-    keymap = { ["<A-n>"] = { cycle(1) }, ["<A-p>"] = { cycle(-1) } },
+    keymap = { strategy = "replace", bindings = { ["<A-n>"] = { cycle(1) }, ["<A-p>"] = { cycle(-1) } } },
   })
 end
 function _G.completion_tui_triggers()
@@ -720,8 +723,8 @@ function _G.completion_tui_paging()
   end
   require("completion-tools").setup({
     sources = { "paging" },
-    keymap = maps,
-    cmdline = { enabled = true, keymap = maps },
+    keymap = { strategy = "replace", bindings = maps },
+    cmdline = { enabled = true, keymap = { strategy = "replace", bindings = maps } },
     providers = { paging = {
       complete = function(_, cb)
         cb({ items = items })

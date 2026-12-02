@@ -117,7 +117,7 @@ CTRL-Y       Accept the selected item.
 CTRL-E       Hide, or fall back.
 <CR>         Unchanged by default.
 
-keymap={} installs no insert/select mappings; cmdline.keymap={} disables
+keymap={strategy="replace"} disables insert/select mappings; the same option in cmdline.keymap disables
 command line mappings. Both custom keymaps replace their respective defaults.
 Actions can be method names, functions or "fallback". Buffer-local mappings
 take precedence over global plugin mappings.
@@ -673,18 +673,23 @@ callbacks. Without it, mapping descriptions are generated from the named
 actions in the chain. The `desc` field does not change execution or fallback
 behavior.
 
-`keymap` replaces the entire insert/select-mode mapping table; `keymap = {}`
-installs none. Command-line mappings use the independent `cmdline.keymap`
-table. To change only a few defaults, copy them first:
+`keymap` configures insert/select mappings. The default `merge` strategy
+overlays `bindings` by key. Use `strategy = "replace"` to supply the entire map
+or clear it with empty bindings. Command-line mappings use `cmdline.keymap`
+with the same structure.
 
 >lua
-    local keys = vim.deepcopy(require("completion_tools.config").defaults.keymap)
-    keys["<CR>"] = { "accept", "fallback" }
-    keys["<A-j>"] = { "select_next", "fallback" }
-    keys["<A-k>"] = { "select_prev", "fallback" }
-    keys["<C-d>"] = { "scroll_documentation_down", "fallback" }
-    keys["<C-u>"] = { "scroll_documentation_up", "fallback" }
-    require("completion-tools").setup({ keymap = keys })
+    require("completion-tools").setup({
+      keymap = {
+        bindings = {
+          ["<CR>"] = { "accept", "fallback" },
+          ["<A-j>"] = { "select_next", "fallback" },
+          ["<A-k>"] = { "select_prev", "fallback" },
+          ["<C-d>"] = { "scroll_documentation_down", "fallback" },
+          ["<C-u>"] = { "scroll_documentation_up", "fallback" },
+        },
+      },
+    })
 <
 
 Actions may also be `function(cmp)`: return `true` when handled, `false`/`nil`
@@ -871,7 +876,7 @@ a meaningful command, such as `:set `, may show contextual candidates.
   `Shift-Tab` — Select previous or request completion
   `Enter` — Execute command / confirm search without automatically accepting
 
-`cmdline.keymap` replaces the defaults; `{}` installs none. Use
+Set `cmdline.keymap = { strategy = "replace" }` to clear its default bindings. Use
 `auto_show=false` for manual triggers or `types={":"}` for Ex only. Native
 wildmenu/popupmenu takes precedence. The menu closes on command-line exit.
 Unsupported prompts, including `input()` and expression registers, retain
@@ -1104,10 +1109,10 @@ cumulative accepted lengths are updated at each step. These actions have no
 default key bindings. For example, extend the default map:
 
 >lua
-    keymap = vim.tbl_extend("force", require("completion_tools.config").defaults.keymap, {
+    keymap = { bindings = {
       ["<M-w>"] = { "accept_word", "fallback" },
       ["<M-l>"] = { "accept_line", "fallback" },
-    })
+    } }
 <
 
 Partial acceptance requires a literal continuation of the text before the

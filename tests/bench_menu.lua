@@ -19,7 +19,7 @@ local ok, err = xpcall(function()
     local items={}
     for i=1,50 do items[i]={label=string.format('complete%02d',i),kind=3,
       labelDetails={detail='(value, "中文", 12)',description='module'}} end
-    require('completion_tools').setup({sources={'bench'},keymap={},documentation={auto_show=false},
+    require('completion_tools').setup({sources={'bench'},keymap={ strategy = "replace" },documentation={auto_show=false},
       providers={bench={complete=function(_,cb) cb({items=items}) end}}})
   ]])
   rpc("nvim_input", "icomp")
