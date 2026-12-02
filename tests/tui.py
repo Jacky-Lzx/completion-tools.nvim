@@ -310,11 +310,13 @@ with tempfile.TemporaryDirectory(prefix="completion-tools-tui-") as temporary:
         os.write(primary, b":lua completion_tui_directories()\r")
         wait(lambda s: s["line"] == "" and s["mode"] == "n", "directory continuation fixture")
         os.write(primary, b"i./ou")
-        wait(lambda s: s.get("selected") == "outer/" and s["can_accept"], "outer directory candidate")
+        wait(lambda s: s.get("selected") == "outer/" and s["can_accept"]
+             and "nested/" in s.get("doc_screen", ""), "outer directory previews its immediate children")
         os.write(primary, b"\t")
         wait(lambda s: s["line"] == "./outer/" and s.get("selected") == "nested/"
-             and "nested/" in s.get("menu_screen", "") and s["can_accept"],
-             "directory acceptance paints its children without typing a slash trigger")
+             and "nested/" in s.get("menu_screen", "") and s["can_accept"]
+             and "file.txt" in s.get("doc_screen", ""),
+             "directory acceptance paints its children and their preview without a slash trigger")
         os.write(primary, b"\t")
         wait(lambda s: s["line"] == "./outer/nested/" and s.get("selected") == "file.txt"
              and "Directory continuation preview" in s.get("doc_screen", "") and s["can_accept"],

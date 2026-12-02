@@ -1,4 +1,5 @@
 local M = {}
+local directory = require("completion_tools.sources.path.directory")
 local media = {
   png = true,
   jpg = true,
@@ -14,9 +15,39 @@ local media = {
   pdf = true,
 }
 
-function M.new(opts)
-  opts = vim.tbl_extend("force", { enabled = true, max_bytes = 64 * 1024, max_lines = 100 }, opts or {})
+function M.new(path_opts)
+  local opts =
+    vim.tbl_extend("force", { enabled = true, max_bytes = 64 * 1024, max_lines = 100 }, path_opts.preview or {})
   local uv, pending, closed = vim.uv, {}, false
+
+  local function read_directory(path, cancelled, finish)
+    local lines, scanned, truncated = {}, 0, false
+    directory.read(path, cancelled, function(entry)
+      scanned = scanned + 1
+      if scanned > path_opts.max_entries then
+        truncated = true
+        return true
+      end
+      if path_opts.show_hidden or entry.name:sub(1, 1) ~= "." then
+        if #lines >= opts.max_lines then
+          truncated = true
+          return true
+        end
+        lines[#lines + 1] = vim.fn.strtrans(entry.name) .. (entry.type == "directory" and "/" or "")
+      end
+    end, function(err)
+      if err then
+        finish("Cannot preview: " .. tostring(err))
+        return
+      end
+      table.sort(lines)
+      if #lines == 0 and not truncated then
+        lines[1] = "No visible entries"
+      end
+      finish(nil, { kind = "directory", path = path, lines = lines, truncated = truncated })
+    end)
+  end
+
   local function resolve(entry, callback)
     local item = vim.deepcopy(entry.item)
     local data = item.data
@@ -25,21 +56,27 @@ function M.new(opts)
       return
     end
     item.detail = data.path
-    if not opts.enabled or data.directory then
+    if not opts.enabled then
       callback(item)
       return
     end
     local extension = data.path:match("%.([^./]+)$")
-    if extension and media[extension:lower()] then
+    if not data.directory and extension and media[extension:lower()] then
       item._path_preview = { kind = "media", path = data.path }
       callback(item)
       return
     end
     local token = {}
     pending[token] = true
+    local function cancelled()
+      return closed or not pending[token]
+    end
+    local function cancel()
+      pending[token] = nil
+    end
     local function finish(message, preview)
       vim.schedule(function()
-        if closed or not pending[token] then
+        if cancelled() then
           return
         end
         pending[token] = nil
@@ -48,6 +85,11 @@ function M.new(opts)
         callback(item)
       end)
     end
+    if data.directory then
+      read_directory(data.path, cancelled, finish)
+      return cancel
+    end
+
     -- Never block the editor on a FIFO/device or read an entire large file.
     uv.fs_open(data.path, uv.constants.O_RDONLY + uv.constants.O_NONBLOCK, 438, function(err, fd)
       if not fd then
@@ -55,7 +97,7 @@ function M.new(opts)
         return
       end
       uv.fs_fstat(fd, function(stat_err, stat)
-        if closed or not pending[token] then
+        if cancelled() then
           uv.fs_close(fd)
         elseif not stat or stat.type ~= "file" then
           uv.fs_close(fd)
@@ -64,7 +106,7 @@ function M.new(opts)
           uv.fs_read(fd, math.min(stat.size, opts.max_bytes), 0, function(read_err, text)
             uv.fs_close(fd)
             vim.schedule(function()
-              if closed or not pending[token] then
+              if cancelled() then
                 return
               end
               if not text then
@@ -107,9 +149,7 @@ function M.new(opts)
         end
       end)
     end)
-    return function()
-      pending[token] = nil
-    end
+    return cancel
   end
   return {
     resolve = resolve,
@@ -130,6 +170,7 @@ function M.render(preview, buf, win, current)
       })
     end
   end
+
   local loaded, image = pcall(require, "image_tools")
   if not loaded or type(image.render) ~= "function" then
     fail("Image/PDF preview requires image-tools.nvim with the embedded render API")

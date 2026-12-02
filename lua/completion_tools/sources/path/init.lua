@@ -1,9 +1,11 @@
 local M = {}
 local CompletionItemKind = require("vim.lsp.protocol").CompletionItemKind
+local directory = require("completion_tools.sources.path.directory")
 
 function M.new(opts)
   local uv, cache, closed = vim.uv, {}, false
-  local preview = require("completion_tools.sources.path.preview").new(opts.preview)
+  local max_entries = math.floor(opts.max_entries)
+  local preview = require("completion_tools.sources.path.preview").new(opts)
   local source = {
     display_name = "Path",
     score_offset = 30,
@@ -20,18 +22,18 @@ function M.new(opts)
     -- Whitespace and quoting delimit paths; slash is required to avoid probing
     -- the filesystem for every ordinary identifier.
     local token = ctx.before:match("([^%s\"'`<>|]+)$") or ""
-    local directory, name = token:match("^(.*[/\\])([^/\\]*)$")
-    if not directory then
+    local parent, name = token:match("^(.*[/\\])([^/\\]*)$")
+    if not parent then
       callback({ items = {} })
       return
     end
-    if directory:find("://", 1, true) then
+    if parent:find("://", 1, true) then
       callback({ items = {} })
       return
     end
     local cwd = opts.get_cwd and opts.get_cwd(ctx)
       or (vim.api.nvim_buf_get_name(ctx.bufnr):match("^(.*)/") or vim.fn.getcwd())
-    local expanded = directory:gsub("^~/", (vim.uv.os_homedir() or "~") .. "/")
+    local expanded = parent:gsub("^~/", (vim.uv.os_homedir() or "~") .. "/")
     if expanded:sub(1, 1) ~= "/" then
       expanded = cwd .. "/" .. expanded
     end
@@ -53,15 +55,20 @@ function M.new(opts)
       deliver(entry.items)
       return
     end
-    -- opendir/readdir are asynchronous (unlike fs_scandir_next's synchronous
-    -- consumption). Read in small batches even for very large directories.
-    local handle, items, total = nil, {}, 0
-    local function finish()
-      if handle then
-        uv.fs_closedir(handle, function() end)
-        handle = nil
-      end
-      if cancelled or closed then
+    local items = {}
+    directory.read(expanded, function()
+      return cancelled or closed
+    end, function(file)
+      local folder = file.type == "directory"
+      items[#items + 1] = {
+        label = file.name .. (folder and "/" or ""),
+        kind = folder and CompletionItemKind.Folder or CompletionItemKind.File,
+        data = { path = expanded .. file.name, directory = folder },
+      }
+      return #items >= max_entries
+    end, function(_, opened)
+      if not opened then
+        deliver({})
         return
       end
       if vim.tbl_count(cache) >= 32 then
@@ -69,48 +76,7 @@ function M.new(opts)
       end
       cache[expanded] = { items = items, time = uv.now() }
       deliver(items)
-    end
-    local read
-    read = function()
-      if cancelled or closed then
-        finish()
-        return
-      end
-      uv.fs_readdir(handle, function(err, entries)
-        vim.schedule(function()
-          if err or not entries then
-            finish()
-            return
-          end
-          for _, file in ipairs(entries) do
-            total = total + 1
-            if total <= opts.max_entries then
-              local folder = file.type == "directory"
-              items[#items + 1] = {
-                label = file.name .. (folder and "/" or ""),
-                kind = folder and CompletionItemKind.Folder or CompletionItemKind.File,
-                data = { path = expanded .. file.name, directory = folder },
-              }
-            end
-          end
-          if total >= opts.max_entries then
-            finish()
-          else
-            read()
-          end
-        end)
-      end)
-    end
-    uv.fs_opendir(expanded, function(err, dir)
-      vim.schedule(function()
-        if err or not dir then
-          deliver({})
-          return
-        end
-        handle = dir
-        read()
-      end)
-    end, 128)
+    end)
     return function()
       cancelled = true
     end

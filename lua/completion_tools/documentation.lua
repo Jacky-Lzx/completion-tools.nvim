@@ -9,7 +9,7 @@ local kinds = require("completion_tools.kinds")
 ---@field labelDetails? lsp.CompletionItemLabelDetails
 
 ---@class completion_tools.DocumentationItem: lsp.CompletionItem
----@field _path_preview? {kind: "text", lines: string[], filetype: string, truncated: boolean}|{kind: "media", path: string}
+---@field _path_preview? {kind: "text"|"directory", lines: string[], filetype?: string, truncated: boolean}|{kind: "media", path: string}
 ---@field _documentation_filetype? string Filetype for highlighting literal documentation text.
 
 ---@param value string
@@ -104,7 +104,7 @@ function M.build(item, filetype, document)
     markdown = false
   end
 
-  local text_preview = preview and preview.kind == "text" and preview or nil
+  local lines_preview = preview and preview.kind ~= "media" and preview or nil
   local lines, description = collect_metadata(document or item)
   local signature_language
   if #lines > 0 and not kinds.is_path(item.kind) and filetype ~= "markdown" then
@@ -115,8 +115,8 @@ function M.build(item, filetype, document)
     fence(lines, signature_language)
     fence(description)
     language = "markdown"
-  elseif text_preview then
-    language = text_preview.filetype
+  elseif lines_preview then
+    language = lines_preview.filetype
   elseif not document and not preview and not body and #description == 0 then
     language = signature_language
   end
@@ -127,9 +127,9 @@ function M.build(item, filetype, document)
     append_section(lines, vim.split(body, "\n", { plain = true }))
   end
 
-  if text_preview then
-    append_section(lines, text_preview.lines)
-    if text_preview.truncated then
+  if lines_preview then
+    append_section(lines, lines_preview.lines)
+    if lines_preview.truncated then
       lines[#lines + 1] = "… preview truncated"
     end
   end

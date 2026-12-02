@@ -790,21 +790,24 @@ manual-only completion and when `/` is not an automatic trigger. Accepting a
 file closes the menu normally; an empty directory has no candidates to
 display.
 
-Selecting a path candidate previews the file in the documentation window. Text
+Selecting a path candidate opens its preview in the documentation window. Text
 reads are asynchronous and bounded by `path.preview.max_bytes` (64 KiB) and
 `max_lines` (100), with at most 2000 bytes per line. File contents remain
 literal, including Markdown markers. When a parser is available, the preview
 uses native Tree-sitter highlighting for the detected file type.
-Directories show their path; binary files and read errors show a short
+Directories list immediate children, with a trailing `/` for subdirectories.
+The preview follows `path.show_hidden`, scans up to `path.max_entries`, and
+displays up to `path.preview.max_lines` entries. Directory and text previews
+need no image plugin. Empty listings, binary files and read errors show a short
 message. Set `path.preview.enabled=false` to show only the path.
 
 Images and PDFs use the optional `image-tools.nvim` public `render()` API
 inside the same documentation window. It loads only when a media preview is
-shown; text previews need no image plugin. PDFs show page 1, rasterized to the
-available viewport pixels. Missing image-tools, unsupported terminals and
-conversion failures show a message in the window. Candidate changes and menu
-teardown close the render view and release its resources. Documentation delay,
-size and automatic display settings apply to file previews as well.
+shown. PDFs show page 1, rasterized to the available viewport pixels. Missing
+image-tools, unsupported terminals and conversion failures show a message in
+the window. Candidate changes and menu teardown close the render view and
+release its resources. Documentation delay, size and automatic display
+settings apply to path previews as well.
 
 ==============================================================================
 SNIPPETS                                 *completion-tools-reference-snippets*
