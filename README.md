@@ -17,6 +17,12 @@ servers separately. A Nerd Font is optional.
 
 ## Installation
 
+With a version of plugin-tools.nvim that supports repository manifests, declare
+`Jacky-Lzx/completion-tools.nvim` with `main = "completion-tools"`. The root
+[`plugin-tools.json`](plugin-tools.json) pulls in base-tools.nvim automatically.
+To use a specific version or a local checkout, add an explicit spec with
+`id = "base-tools.nvim"`.
+
 With lazy.nvim:
 
 ```lua
