@@ -1,4 +1,5 @@
 local M = {}
+local file = require("base_tools.file")
 local directory = require("completion_tools.sources.path.directory")
 local media = {
   png = true,
@@ -18,7 +19,7 @@ local media = {
 function M.new(path_opts)
   local opts =
     vim.tbl_extend("force", { enabled = true, max_bytes = 64 * 1024, max_lines = 100 }, path_opts.preview or {})
-  local uv, pending, closed = vim.uv, {}, false
+  local pending, closed = {}, false
 
   local function read_directory(path, cancelled, finish)
     local lines, scanned, truncated = {}, 0, false
@@ -67,13 +68,16 @@ function M.new(path_opts)
       return
     end
     local token = {}
-    pending[token] = true
     local function cancelled()
       return closed or not pending[token]
     end
     local function cancel()
       pending[token] = nil
+      if token.cancel_read then
+        token.cancel_read()
+      end
     end
+    pending[token] = cancel
     local function finish(message, preview)
       vim.schedule(function()
         if cancelled() then
@@ -90,71 +94,52 @@ function M.new(path_opts)
       return cancel
     end
 
-    -- Never block the editor on a FIFO/device or read an entire large file.
-    uv.fs_open(data.path, uv.constants.O_RDONLY + uv.constants.O_NONBLOCK, 438, function(err, fd)
-      if not fd then
+    token.cancel_read = file.read_prefix(data.path, opts.max_bytes, function(err, text, truncated)
+      if not text then
         finish("Cannot preview: " .. tostring(err))
-        return
-      end
-      uv.fs_fstat(fd, function(stat_err, stat)
-        if cancelled() then
-          uv.fs_close(fd)
-        elseif not stat or stat.type ~= "file" then
-          uv.fs_close(fd)
-          finish("Cannot preview: " .. tostring(stat_err or "not a regular file"))
-        else
-          uv.fs_read(fd, math.min(stat.size, opts.max_bytes), 0, function(read_err, text)
-            uv.fs_close(fd)
-            vim.schedule(function()
-              if cancelled() then
-                return
-              end
-              if not text then
-                finish("Cannot preview: " .. tostring(read_err))
-              elseif text:find("\0", 1, true) then
-                finish("Binary file — no text preview")
-              else
-                local lines = vim.split(text, "\n", { plain = true })
-                if lines[#lines] == "" and #lines > 1 then
-                  table.remove(lines)
-                end
-                local truncated = stat.size > #text or #lines > opts.max_lines
-                local preview = {}
-                for index = 1, math.min(#lines, opts.max_lines) do
-                  local line = lines[index]:gsub("\r$", "")
-                  truncated = truncated or #line > 2000
-                  local ending = math.min(#line, 2000)
-                  while ending > 0 and (line:byte(ending + 1) or 0) >= 128 and line:byte(ending + 1) < 192 do
-                    ending = ending - 1
-                  end
-                  local clipped = line:sub(1, ending):gsub("[\1-\8\11-\31\127]", " ")
-                  -- A byte-limited read may end in the middle of a UTF-8 character.
-                  clipped = clipped:gsub("[\194-\244][\128-\191]*$", function(char)
-                    local first = char:byte()
-                    local bytes = first < 224 and 2 or first < 240 and 3 or 4
-                    return #char < bytes and "" or char
-                  end)
-                  preview[index] = clipped
-                end
-                finish(nil, {
-                  kind = "text",
-                  path = data.path,
-                  lines = preview,
-                  truncated = truncated,
-                  filetype = vim.filetype.match({ filename = data.path }) or "",
-                })
-              end
-            end)
-          end)
+      elseif text:find("\0", 1, true) then
+        finish("Binary file — no text preview")
+      else
+        local lines = vim.split(text, "\n", { plain = true })
+        if lines[#lines] == "" and #lines > 1 then
+          table.remove(lines)
         end
-      end)
+        truncated = truncated or #lines > opts.max_lines
+        local preview = {}
+        for index = 1, math.min(#lines, opts.max_lines) do
+          local line = lines[index]:gsub("\r$", "")
+          truncated = truncated or #line > 2000
+          local ending = math.min(#line, 2000)
+          while ending > 0 and (line:byte(ending + 1) or 0) >= 128 and line:byte(ending + 1) < 192 do
+            ending = ending - 1
+          end
+          local clipped = line:sub(1, ending):gsub("[\1-\8\11-\31\127]", " ")
+          -- A byte-limited read may end in the middle of a UTF-8 character.
+          clipped = clipped:gsub("[\194-\244][\128-\191]*$", function(char)
+            local first = char:byte()
+            local bytes = first < 224 and 2 or first < 240 and 3 or 4
+            return #char < bytes and "" or char
+          end)
+          preview[index] = clipped
+        end
+        finish(nil, {
+          kind = "text",
+          path = data.path,
+          lines = preview,
+          truncated = truncated,
+          filetype = vim.filetype.match({ filename = data.path }) or "",
+        })
+      end
     end)
     return cancel
   end
   return {
     resolve = resolve,
     dispose = function()
-      closed, pending = true, {}
+      closed = true
+      for _, cancel in pairs(pending) do
+        cancel()
+      end
     end,
   }
 end

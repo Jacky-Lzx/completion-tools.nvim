@@ -96,9 +96,11 @@ local cancel_dir = source.resolve({ item = items["folder/"] }, function()
 end)
 cancel_dir()
 local disposed = path.new(cfg.path)
-disposed.resolve({ item = items["folder/"] }, function()
-  called = true
-end)
+for _, name in ipairs({ "folder/", "source.lua" }) do
+  disposed.resolve({ item = items[name] }, function()
+    called = true
+  end)
+end
 disposed.dispose()
 vim.wait(30)
 assert(not called, "Canceled/disposed reads delivered a stale preview")

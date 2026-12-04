@@ -13,7 +13,7 @@ CONTENTS                                                    *completion-tools*
 ==============================================================================
 QUICK START                                      *completion-tools-quickstart*
 
-Requires Neovim 0.12+ and base-tools.nvim 0.1.x on 'runtimepath'. Install language
+Requires Neovim 0.12+ and base-tools.nvim 0.1.x (at least 0.1.14) on 'runtimepath'. Install language
 servers separately. A Nerd Font is optional.
 
 >lua
