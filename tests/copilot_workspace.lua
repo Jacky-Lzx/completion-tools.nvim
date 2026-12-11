@@ -33,7 +33,7 @@ vim.cmd("edit " .. vim.fn.fnameescape(tmp .. "/a/src/main.sh"))
 vim.bo.filetype = "sh"
 local a = vim.api.nvim_get_current_buf()
 local manager = native.new({
-  command = { "python3", "tests/fixtures/copilot_server.py", log },
+  command = { "python3", vim.fn.fnamemodify("tests/fixtures/copilot_server.py", ":p"), log },
   workspace_folders = { tmp .. "/extra", tmp .. "/extra/." },
   language_ids = { ["sh.custom"] = "custom-shell" },
 })
@@ -83,7 +83,7 @@ manager.dispose()
 
 local root_calls = 0
 manager = native.new({
-  command = { "python3", "tests/fixtures/copilot_server.py", log },
+  command = { "python3", vim.fn.fnamemodify("tests/fixtures/copilot_server.py", ":p"), log },
   root_dir = function(buf)
     eq(b, buf)
     root_calls = root_calls + 1

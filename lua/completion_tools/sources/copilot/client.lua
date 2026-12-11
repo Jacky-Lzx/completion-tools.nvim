@@ -10,7 +10,7 @@ function M.params(ctx, root)
     tabsize = vim.bo[buf].tabstop
   end
   local doc = {
-    uri = vim.uri_from_bufnr(buf),
+    uri = vim.uri.from_buf(buf),
     version = vim.lsp.util.buf_versions[buf] or 0,
     relativePath = root
         and require("completion_tools.sources.copilot.context").relative(vim.api.nvim_buf_get_name(buf), root)
@@ -86,7 +86,7 @@ function M.new(opts)
     end
   end
   local function add_folder(path, c)
-    local uri = vim.uri_from_fname(context.directory(path))
+    local uri = vim.uri.from_fname(context.directory(path))
     for _, folder in ipairs(folders) do
       if folder.uri == uri then
         return
@@ -109,7 +109,7 @@ function M.new(opts)
     if manager.eligible(buf) then
       add_folder(context.root(buf, opts), c)
       local document = documents[buf]
-      local uri, filetype = vim.uri_from_bufnr(buf), vim.bo[buf].filetype
+      local uri, filetype = vim.uri.from_buf(buf), vim.bo[buf].filetype
       if document and (document.uri ~= uri or document.filetype ~= filetype) then
         invalidate(buf)
         detach(buf, c)
@@ -118,7 +118,7 @@ function M.new(opts)
         vim.lsp.buf_attach_client(buf, c.id)
       end
       documents[buf] = { uri = uri, filetype = filetype }
-      c:notify("textDocument/didFocus", { textDocument = { uri = vim.uri_from_bufnr(buf) } })
+      c:notify("textDocument/didFocus", { textDocument = { uri = vim.uri.from_buf(buf) } })
       return vim.lsp.buf_is_attached(buf, c.id)
     end
     detach(buf, c)

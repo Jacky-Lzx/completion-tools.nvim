@@ -10,14 +10,14 @@ assert(vim.deep_equal(cold.handlers, api.nvim_get_autocmds({})))
 
 local has = vim.fn.has
 vim.fn.has = function(feature)
-  if feature == "nvim-0.12" then
+  if feature == "nvim-0.13.0" then
     return 0
   end
   return has(feature)
 end
 for _, opts in ipairs({ false, { max_items = -1 } }) do
   local ok, err = pcall(plugin.setup, opts)
-  assert(not ok and err:find("completion-tools requires Neovim 0.12+", 1, true), tostring(err))
+  assert(not ok and err:find("completion-tools requires Neovim 0.13.0+", 1, true), tostring(err))
 end
 vim.fn.has = has
 

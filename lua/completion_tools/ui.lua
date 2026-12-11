@@ -669,7 +669,7 @@ function M.documentation(item, config, document)
   local keep_scroll = not media and not doc_media and item == doc_item and valid(doc)
   if valid(doc) then
     if vim.api.nvim_win_get_width(doc.win) ~= width then
-      vim.api.nvim_win_set_width(doc.win, width)
+      vim.api.nvim_win_resize(doc.win, width, -1, {})
     end
   else
     doc = document_window.open({

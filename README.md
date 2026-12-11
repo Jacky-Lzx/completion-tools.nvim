@@ -12,7 +12,7 @@ Pure Lua completion with readable menus and documentation.
 
 ## Requirements
 
-Neovim **0.12+** and `Jacky-Lzx/base-tools.nvim` 0.1.x (at least 0.1.14) are required. Install language
+Neovim **0.13.0+** and `Jacky-Lzx/base-tools.nvim` 0.1.x (at least 0.1.14) are required. Install language
 servers separately. A Nerd Font is optional.
 
 ## Installation

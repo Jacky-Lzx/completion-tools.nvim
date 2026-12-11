@@ -51,7 +51,7 @@ cmp.setup({ sources = {} })
 vim.api.nvim_create_user_command("CompletionToolsInfo", function() end, { force = true, desc = "owned by user" })
 cmp.dispose()
 local user_command = vim.api.nvim_get_commands({}).CompletionToolsInfo
-assert(user_command and user_command.definition == "owned by user", vim.inspect(user_command))
+assert(user_command and user_command.desc == "owned by user", vim.inspect(user_command))
 vim.api.nvim_del_user_command("CompletionToolsInfo")
 cmp.setup({ sources = {} })
 vim.api.nvim_create_user_command(

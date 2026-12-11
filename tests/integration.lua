@@ -114,7 +114,7 @@ local function copilot_staged_fixture()
     vim.api.nvim_win_set_cursor(0,{1,#'中😀 = '})
     require('completion_tools').setup({sources={'copilot'},providers={copilot={timeout_ms=3000}},
       copilot={request_mode='staged',debounce_ms=0,
-        command={'python3','tests/fixtures/copilot_server.py',copilot_staged_log,'0.3'}}})
+        command={'python3',vim.fn.fnamemodify('tests/fixtures/copilot_server.py', ':p'),copilot_staged_log,'0.3'}}})
     function staged_count(method)
       local count=0
       for _,line in ipairs(vim.fn.filereadable(copilot_staged_log)==1 and vim.fn.readfile(copilot_staged_log) or {}) do
@@ -2465,7 +2465,7 @@ local ok, err = xpcall(function()
       vim.api.nvim_buf_set_lines(0,0,-1,false,{'中😀 = )'})
       vim.api.nvim_win_set_cursor(0,{1,#'中😀 = '})
       require('completion_tools').setup({sources={'copilot'},
-        copilot={debounce_ms=0,command={'python3','tests/fixtures/copilot_server.py',copilot_protocol_log}}})
+        copilot={debounce_ms=0,command={'python3',vim.fn.fnamemodify('tests/fixtures/copilot_server.py', ':p'),copilot_protocol_log}}})
       assert(not require('completion_tools').get_status().sources.copilot.client.running)
     ]])
     input("ipr")
@@ -2551,7 +2551,7 @@ local ok, err = xpcall(function()
       vim.api.nvim_buf_set_lines(0,0,-1,false,{'中😀 = '})
       vim.api.nvim_win_set_cursor(0,{1,#'中😀 = '})
       require('completion_tools').setup({sources={'copilot'},
-        copilot={debounce_ms=0,command={'python3','tests/fixtures/copilot_server.py',copilot_rename_log,'0.2'}}})
+        copilot={debounce_ms=0,command={'python3',vim.fn.fnamemodify('tests/fixtures/copilot_server.py', ':p'),copilot_rename_log,'0.2'}}})
     ]])
     input("Apr")
     wait(
@@ -2619,7 +2619,7 @@ local ok, err = xpcall(function()
     lua([[
       copilot_status_log=vim.fn.tempname()
       require('completion_tools').setup({sources={'copilot','local_words'},providers={local_words={complete=function(_,cb) cb({items={{label='prLocal'}}}) end}},
-        copilot={debounce_ms=80,command={'python3','tests/fixtures/copilot_server.py',copilot_status_log,'0.5'}}})
+        copilot={debounce_ms=80,command={'python3',vim.fn.fnamemodify('tests/fixtures/copilot_server.py', ':p'),copilot_status_log,'0.5'}}})
       vim.api.nvim_buf_set_lines(0,0,-1,false,{'中😀 = )'})
       vim.api.nvim_win_set_cursor(0,{1,#'中😀 = '})
       function fixture_footer()

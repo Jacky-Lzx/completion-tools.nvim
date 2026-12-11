@@ -128,8 +128,8 @@ local function apply_config(config, timer)
 end
 
 function M.setup(opts)
-  if vim.fn.has("nvim-0.12") ~= 1 then
-    error("completion-tools requires Neovim 0.12+")
+  if vim.fn.has("nvim-0.13.0") ~= 1 then
+    error("completion-tools requires Neovim 0.13.0+")
   end
 
   assert(opts == nil or type(opts) == "table", "completion-tools.nvim: setup expects a table")
